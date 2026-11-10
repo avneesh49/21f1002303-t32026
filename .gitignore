@@ -33,3 +33,6 @@ datasets/
 .DS_Store
 Thumbs.db
 *.log
+# Allow Model 2 experiment results
+!results/model2/model2_training_history.csv
+!results/model2/model2_validation_threshold_sweep.csv
