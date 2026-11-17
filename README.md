@@ -4,6 +4,11 @@
 
 **Deep Learning & Gen AI – September 2026 Term**
 
+- **Name:** Avneesh Singh · **Roll no:** 21f1002303
+- **Kaggle notebook:** `DL-21f1002303-notebook-t32026` (shared with `dlgenaiproject`)
+- **W&B project:** [`21f1002303-t32026`](https://wandb.ai/avneesh49-iitmaana/21f1002303-t32026)
+- **Best public leaderboard score:** **0.65101** (cutoff 0.65)
+
 ## 1. About the Project
 
 SurfaceGuard AI is my project for detecting and locating defects on industrial surfaces using computer vision and deep learning.
@@ -22,141 +27,116 @@ The training data contains 11,393 images, with annotations provided for four def
 | Number of training images | 11,393 |
 | Annotation rows | 45,572 |
 | Defect categories | defect_a, defect_b, defect_c, defect_d |
-| Annotation format | Run-Length Encoding (RLE) |
+| Annotation format | Run-Length Encoding (RLE), column-major, 1-based |
 
-The RLE annotations are converted into pixel-level masks for model training and evaluation.
+The RLE annotations are converted into pixel-level masks for model training and evaluation. All models use the same stratified 80/20 split (stratified by defect combination, seed 42): 9,114 training and 2,279 validation images.
 
-## 3. Model Development
+## 3. Evaluation Metric
 
-I am developing and comparing three different deep learning models to understand how different architectures perform on the same dataset.
+The competition score combines three components:
 
-| Model | Architecture | Current status |
-|---|---|---|
-| Model 1 | Custom U-Net | Training and initial Kaggle evaluation completed |
-| Model 2 | ResNet34 U-Net | Training and validation completed |
-| Model 3 | Additional architecture | Yet to be implemented |
+- Foreground Dice: 70% (mean Dice over image–class pairs that contain a defect)
+- False Positive Score: 20% — `1 − mean(|P| / 102,400)` over empty pairs
+- Empty Accuracy: 10% — share of empty pairs predicted completely empty
 
-The models use the same training and validation split (where applicable) to make the comparison more meaningful.
+The exact False Positive formula comes from the Milestone 4 and 5 documents. My earlier tuning used a stricter per-pair interpretation, which chose thresholds and minimum areas that were too conservative. Switching the tuning to the official formula is what took the final ensemble over the cutoff (see Section 8).
 
-## 4. Model 1 – Custom U-Net
+## 4. Model Development
+
+| Model | Architecture | Type | Validation (honest, official metric) | Kaggle public |
+|---|---|---|---:|---:|
+| Model 1 | Custom U-Net | From scratch | 0.6096 (earlier metric code) | 0.55888 |
+| Model 2 | ResNet34 U-Net | ImageNet-pretrained encoder | 0.6796 | 0.61989 |
+| Model 3 | EfficientNet-B1 U-Net | ImageNet-pretrained encoder | 0.6961 | 0.64999 |
+| Model 3b | EfficientNet-B1 U-Net, seed 7 | ImageNet-pretrained encoder | — | 0.64768 |
+| Final | Ensemble of Model 3 + 3b, 4-view TTA, tuned post-processing | Ensemble | **0.7031** | **0.65101** |
+
+## 5. Model 1 – Custom U-Net
 
 The first implementation uses a custom U-Net architecture with four output channels, one for each defect category.
 
 The model was trained for eight epochs using a combination of Binary Cross-Entropy and Soft Dice loss.
-
-Initial results:
 
 | Metric | Score |
 |---|---:|
 | Validation score | 0.609589 |
 | Kaggle public score | 0.55888 |
 
-There is a difference between the validation and public leaderboard scores. This is something I will keep in mind while improving the inference pipeline and evaluating the remaining models.
-
-## 5. Model 2 – ResNet34 U-Net
+## 6. Model 2 – ResNet34 U-Net
 
 For the second experiment, I used a ResNet34 encoder with a U-Net decoder. The encoder uses ImageNet-pretrained weights, providing a different starting point for feature extraction compared with the custom architecture in Model 1.
 
-The model was trained for eight epochs using BCE and Soft Dice loss, with separate learning rates for the encoder and decoder.
+**Version 1** was trained for eight epochs using BCE and Soft Dice loss, with separate learning rates for the encoder and decoder. The best checkpoint was from epoch 6 (class-tuned validation score 0.665428) and scored **0.59859** on Kaggle. The validation curve was still rising at the last epoch, so the model was under-trained.
 
-The best saved checkpoint was from epoch 6. I restored the checkpoint in a separate session and repeated the validation evaluation to confirm the results.
+**Version 2** added an image-level "defect present" head (used to blank out empty predictions), linear warm-up + cosine learning-rate schedule, EMA weights, AMP and early stopping, and trained for 14 epochs. Kaggle public score: **0.61989**.
 
-**Validation results:**
+## 7. Model 3 – EfficientNet-B1 U-Net
 
-| Metric | Score |
-|---|---:|
-| Foreground Dice | 0.529298 |
-| False Positive Score | 0.998541 |
-| Empty Accuracy | 0.932638 |
-| Best global threshold | 0.60 |
-| Global official score | 0.663481 |
-| Class-tuned official score | **0.665428** |
+The third model keeps the same decoder, losses and post-processing as Model 2 but replaces the encoder with an ImageNet-pretrained EfficientNet-B1, so the comparison isolates the effect of the encoder. Trained for 28 epochs (best epoch 21), with a wider threshold search that let the rare `defect_b` class be predicted for the first time.
 
-Class-specific thresholds used:
+Kaggle public score: **0.64999**. A second run with a different seed (Model 3b) scored 0.64768.
 
-| Defect class | Threshold |
-|---|---:|
-| defect_a | 0.30 |
-| defect_b | 0.05 |
-| defect_c | 0.50 |
-| defect_d | 0.80 |
+## 8. Post-processing and Final Ensemble
 
-Using separate thresholds for each class gave a small improvement over using one common threshold.
+Pipeline order: 4-view flip TTA (each flip inverted before averaging) → probability averaging across models → per-class threshold → minimum connected-component area (8-connectivity) → image-level presence gate → RLE.
 
-The checkpoint was saved separately and uploaded as a private Kaggle dataset. The validation results were reproduced successfully without retraining the model.
+Thresholds, minimum areas and gates are tuned per class on the validation set. To avoid over-trusting a tuned number, I also report an **honest** score: tune on one half of the validation images and score on the other half.
 
-The Kaggle public score for Model 2 will be recorded separately after submission.
+| Configuration | Honest validation | Kaggle public |
+|---|---:|---:|
+| Ensemble Model 2 + Model 3 | 0.6982 | 0.64785 |
+| Ensemble Model 3 + 3b, tuned for strict FP guess | 0.6991 | 0.64841 |
+| Ensemble Model 3 + 3b, tuned for the **official** FP formula | **0.7031** | **0.65101** |
 
-## 6. Evaluation Metric
+## 9. Experiment Tracking
 
-The competition score combines three components:
+Weights & Biases is used to record training runs, configurations and validation metrics (official score, foreground Dice, empty accuracy, pixel F1, presence accuracy and presence F1), so the models can be compared on common metrics.
 
-- Foreground Dice: 70%
-- False Positive Score: 20%
-- Empty Accuracy: 10%
+W&B project: `21f1002303-t32026`. The full experiment history is in [`results/experiments.md`](results/experiments.md).
 
-The current target is to achieve a Kaggle public score of at least 0.65.
-
-Validation scores and Kaggle public leaderboard scores are tracked separately.
-
-## 7. Experiment Tracking
-
-Weights & Biases (W&B) is being used to record training experiments, model configurations and validation metrics.
-
-The intention is to maintain separate experiment runs for each architecture and compare their performance using common metrics.
-
-W&B project: `21f1002303-t32026`
-
-## 8. Repository Structure
+## 10. Repository Structure
 
 ```text
 21f1002303-t32026/
 │
-├── notebooks/
-│   ├── 01_model1_custom_unet.ipynb
-│   ├── 02_model2_resnet34_unet.ipynb
-│   └── 03_model3_additional_architecture.ipynb
-│
-├── scripts/
-│   └── models/
-│
-├── configs/
-│
-├── results/
-│   ├── model1/
-│   ├── model2/
-│   ├── model3/
-│   └── plots/
-│
-├── reports/
-├── docs/
+├── notebooks/        Kaggle notebooks (Model 1, Model 2, Model 3, final ensemble)
+├── src/
+│   ├── config.py     settings and model configurations
+│   ├── utils.py      RLE, dataset, models, metric, post-processing, loss, EMA, validation
+│   ├── train.py      training script (W&B logging)
+│   └── inference.py  TTA + ensemble + tuning + submission.csv
+├── configs/          model configurations
+├── results/          per-model results and experiment log
+├── requirements.txt
 ├── .gitignore
 └── README.md
 ```
 
-## 9. Current Progress
+Model weights are not stored in git; they are kept in the Kaggle notebook outputs.
+
+## 11. Setup and Usage
+
+```bash
+pip install -r requirements.txt
+# Attach the Kaggle competition data (or set DATA_ROOT to a folder with train.csv, sample_submission.csv and the images)
+python src/train.py --model model3 --debug        # quick smoke test
+python src/train.py --model model3                # train Model 3
+python src/train.py --model model3b               # second seed
+python src/inference.py --ckpts best_model3_effnet_b1_unet.pt best_model3b_effnet_b1_unet.pt
+```
+
+## 12. Current Progress
 
 - [x] GitHub repository created and configured
-- [x] Initial custom U-Net implementation
-- [x] Model 1 training and validation
-- [x] Initial Model 1 Kaggle submission
-- [x] ResNet34 U-Net implementation
-- [x] Model 2 training and checkpoint creation
-- [x] Model 2 validation and checkpoint verification
-- [x] Model 2 results documented
-- [x] Model 2 experiment results committed to GitHub
-- [ ] Complete W&B experiment tracking and model comparison
-- [ ] Third model implementation
-- [ ] Compare all three models using common metrics
-- [ ] Improve final predictions through threshold selection and post-processing
-- [ ] Test-time augmentation and model ensembling
-- [ ] Final Kaggle submission
+- [x] Model 1 (custom U-Net) training, validation and Kaggle submission
+- [x] Model 2 (ResNet34 U-Net) training, validation and Kaggle submission
+- [x] Model 3 (EfficientNet-B1 U-Net) training and Kaggle submission
+- [x] Threshold selection, area filtering, presence gating and TTA
+- [x] Model ensembling
+- [x] Kaggle public score above the 0.65 cutoff (0.65101)
+- [ ] Complete W&B comparison of all three models
 - [ ] Project report and viva preparation
 
-## 10. Next Steps
+## 13. Use of AI Assistance
 
-The next stage is to implement the third architecture and evaluate it using the same validation approach.
-
-Once all three models are ready, I will compare their performance and decide which approach gives the best results. I also plan to explore improvements in threshold selection, post-processing and ensembling.
-
-The focus throughout the project is to understand the models, evaluate their actual performance and maintain a record of the experiments.
+AI assistants were used for debugging and code structuring. All experiments were run, checked and analysed by me.
