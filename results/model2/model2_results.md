@@ -69,3 +69,17 @@ Compared with the first custom U-Net experiment, the ResNet34 U-Net produced a s
 The class-specific thresholds also gave a small improvement over the global threshold. I will use these results as the Model 2 baseline while evaluating the third model and comparing all three approaches using the same evaluation metric.
 
 **Note:** The validation score is not the same as the Kaggle public leaderboard score. The final competition performance will be recorded separately after submission.
+
+
+### Kaggle Competition Result
+
+The first submission using the saved epoch-6
+ResNet34 U-Net checkpoint achieved a public
+leaderboard score of 0.59859.
+
+The score is below the target of 0.65, so
+further experiments will focus on improving
+class-wise predictions and generalisation.
+
+The existing checkpoint and submission results
+will be retained as the baseline for comparison.
