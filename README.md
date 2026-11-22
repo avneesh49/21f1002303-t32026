@@ -8,7 +8,9 @@
 - **Kaggle notebook:** `DL-21f1002303-notebook-t32026` (shared with `dlgenaiproject`)
 - **W&B project:** [`21f1002303-t32026`](https://wandb.ai/avneesh49-iitmaana/21f1002303-t32026)
 - **Best public leaderboard score:** **0.65101** (cutoff 0.65)
-
+  
+- **Final submission from DL-21f1002303-notebook-t32026 (Version 13): 0.65099**
+  
 ## 1. About the Project
 
 SurfaceGuard AI is my project for detecting and locating defects on industrial surfaces using computer vision and deep learning.
@@ -49,6 +51,7 @@ The exact False Positive formula comes from the Milestone 4 and 5 documents. My 
 | Model 2 | ResNet34 U-Net | ImageNet-pretrained encoder | 0.6796 | 0.61989 |
 | Model 3 | EfficientNet-B1 U-Net | ImageNet-pretrained encoder | 0.6961 | 0.64999 |
 | Model 3b | EfficientNet-B1 U-Net, seed 7 | ImageNet-pretrained encoder | — | 0.64768 |
+
 | Final | Ensemble of Model 3 + 3b, 4-view TTA, tuned post-processing | Ensemble | **0.7031** | **0.65101** |
 
 ## 5. Model 1 – Custom U-Net
@@ -61,6 +64,7 @@ The model was trained for eight epochs using a combination of Binary Cross-Entro
 |---|---:|
 | Validation score | 0.609589 |
 | Kaggle public score | 0.55888 |
+|Re-run with W&B tracking (notebooks/01b_model1_custom_unet_wandb.ipynb): best validation score 0.6113 at epoch 8.|
 
 ## 6. Model 2 – ResNet34 U-Net
 
