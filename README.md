@@ -94,6 +94,8 @@ Weights & Biases is used to record training runs, configurations and validation 
 
 W&B project: `21f1002303-t32026`. The full experiment history is in [`results/experiments.md`](results/experiments.md).
 
+W&B comparison report (Model 1 scratch vs Model 2 ResNet34 vs Model 3 EfficientNet-B1 on official score, Dice, pixel F1 and presence accuracy/F1): [Model comparison: scratch vs pretrained encoders](https://forge.coreweave.com/wandb/avneesh49-iitmaana/21f1002303-t32026/reports/Model-comparison-scratch-vs-pretrained-encoders--VmlldzoxODM0ODg2Mw)
+
 ## 10. Repository Structure
 
 ```text
@@ -134,9 +136,11 @@ python src/inference.py --ckpts best_model3_effnet_b1_unet.pt best_model3b_effne
 - [x] Threshold selection, area filtering, presence gating and TTA
 - [x] Model ensembling
 - [x] Kaggle public score above the 0.65 cutoff (0.65101)
-- [ ] Complete W&B comparison of all three models
+- [x] Complete W&B comparison of all three models
 - [ ] Project report and viva preparation
 
 ## 13. Use of AI Assistance
 
 AI assistants were used for debugging and code structuring. All experiments were run, checked and analysed by me.
+
+
