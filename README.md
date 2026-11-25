@@ -7,8 +7,8 @@
 - **Name:** Avneesh Singh · **Roll no:** 21f1002303
 - **Kaggle notebook:** `DL-21f1002303-notebook-t32026` (shared with `dlgenaiproject`)
 - **W&B project:** [`21f1002303-t32026`](https://wandb.ai/avneesh49-iitmaana/21f1002303-t32026)
-- **Best public leaderboard score:** **0.65101** (cutoff 0.65)
-- **Final submission:** `DL-21f1002303-notebook-t32026` (Version 13): **0.65099**
+- **Best public leaderboard score:** **0.67484** (cutoff 0.65)
+- **Final submission:** `DL-21f1002303-notebook-t32026`, Model 3c (EfficientNet-B1 U-Net at 1.5× input resolution): **0.67484**
 
 ## 1. About the Project
 
@@ -50,7 +50,8 @@ The exact False Positive formula comes from the Milestone 4 and 5 documents. My 
 | Model 2 | ResNet34 U-Net | ImageNet-pretrained encoder | 0.6796 | 0.61989 |
 | Model 3 | EfficientNet-B1 U-Net | ImageNet-pretrained encoder | 0.6961 | 0.64999 |
 | Model 3b | EfficientNet-B1 U-Net, seed 7 | ImageNet-pretrained encoder | — | 0.64768 |
-| Final | Ensemble of Model 3 + 3b, 4-view TTA, tuned post-processing | Ensemble | **0.7031** | **0.65101** |
+| Ensemble | Model 3 + 3b, 4-view TTA, tuned post-processing | Ensemble | 0.7031 | 0.65101 |
+| **Model 3c (final)** | EfficientNet-B1 U-Net, **1.5× input resolution** | ImageNet-pretrained encoder | **0.7143** | **0.67483** |
 
 ## 5. Model 1 – Custom U-Net
 
@@ -79,6 +80,8 @@ The third model keeps the same decoder, losses and post-processing as Model 2 bu
 
 Kaggle public score: **0.64999**. A second run with a different seed (Model 3b) scored 0.64768.
 
+**Model 3c** keeps the same architecture but upsamples each image 1.5× inside the network (128×800 → 192×1200) before the encoder, so thin and small defects cover more pixels in the feature maps; the output masks stay 128×800. Trained for 20 epochs (seed 11) and tuned for the official metric. Foreground Dice rose from 0.575 to 0.600 and the honest validation score from 0.6961 to **0.7143**. Kaggle public score: **0.67483**, the best single result, and 0.67484 when re-run from the required notebook `DL-21f1002303-notebook-t32026`.
+
 ## 8. Post-processing and Final Ensemble
 
 Pipeline order: 4-view flip TTA (each flip inverted before averaging) → probability averaging across models → per-class threshold → minimum connected-component area (8-connectivity) → image-level presence gate → RLE.
@@ -89,7 +92,8 @@ Thresholds, minimum areas and gates are tuned per class on the validation set. T
 |---|---:|---:|
 | Ensemble Model 2 + Model 3 | 0.6982 | 0.64785 |
 | Ensemble Model 3 + 3b, tuned for strict FP guess | 0.6991 | 0.64841 |
-| Ensemble Model 3 + 3b, tuned for the **official** FP formula | **0.7031** | **0.65101** |
+| Ensemble Model 3 + 3b, tuned for the **official** FP formula | 0.7031 | 0.65101 |
+| Model 3c alone (1.5× resolution), tuned for the official FP formula | **0.7143** | **0.67483** |
 
 ## 9. Experiment Tracking
 
@@ -139,6 +143,7 @@ python src/inference.py --ckpts best_model3_effnet_b1_unet.pt best_model3b_effne
 - [x] Threshold selection, area filtering, presence gating and TTA
 - [x] Model ensembling
 - [x] Kaggle public score above the 0.65 cutoff (0.65101)
+- [x] Higher input resolution (Model 3c): public score 0.67484
 - [x] Complete W&B comparison of all three models
 - [ ] Project report and viva preparation
 
