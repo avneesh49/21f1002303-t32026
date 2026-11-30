@@ -7,8 +7,8 @@
 - **Name:** Avneesh Singh · **Roll no:** 21f1002303
 - **Kaggle notebook:** `DL-21f1002303-notebook-t32026` (shared with `dlgenaiproject`)
 - **W&B project:** [`21f1002303-t32026`](https://wandb.ai/avneesh49-iitmaana/21f1002303-t32026)
-- **Best public leaderboard score:** **0.67484** (cutoff 0.65)
-- **Final submission:** `DL-21f1002303-notebook-t32026`, Model 3c (EfficientNet-B1 U-Net at 1.5× input resolution): **0.67484**
+- **Best public leaderboard score:** **0.67950** (cutoff 0.65)
+- **Final submission:** `DL-21f1002303-notebook-t32026` (Version 20), ensemble of Model 3c + Model 3d (EfficientNet-B1 U-Net at 1.5× input resolution): **0.67949**
 
 ## 1. About the Project
 
@@ -40,7 +40,7 @@ The competition score combines three components:
 - False Positive Score: 20% — `1 − mean(|P| / 102,400)` over empty pairs
 - Empty Accuracy: 10% — share of empty pairs predicted completely empty
 
-The exact False Positive formula comes from the Milestone 4 and 5 documents. My earlier tuning used a stricter per-pair interpretation, which chose thresholds and minimum areas that were too conservative. Switching the tuning to the official formula is what took the final ensemble over the cutoff (see Section 8).
+The exact False Positive formula comes from the Milestone 4 and 5 documents. My earlier tuning used a stricter per-pair interpretation, which chose thresholds and minimum areas that were too conservative. Switching the tuning to the official formula is what took the ensemble over the cutoff (see Section 8).
 
 ## 4. Model Development
 
@@ -51,7 +51,10 @@ The exact False Positive formula comes from the Milestone 4 and 5 documents. My 
 | Model 3 | EfficientNet-B1 U-Net | ImageNet-pretrained encoder | 0.6961 | 0.64999 |
 | Model 3b | EfficientNet-B1 U-Net, seed 7 | ImageNet-pretrained encoder | — | 0.64768 |
 | Ensemble | Model 3 + 3b, 4-view TTA, tuned post-processing | Ensemble | 0.7031 | 0.65101 |
-| **Model 3c (final)** | EfficientNet-B1 U-Net, **1.5× input resolution** | ImageNet-pretrained encoder | **0.7143** | **0.67483** |
+| Model 3c | EfficientNet-B1 U-Net, **1.5× input resolution**, 20 epochs | ImageNet-pretrained encoder | 0.7143 | 0.67483 |
+| Model 3d | EfficientNet-B1 U-Net, 1.5× resolution, 28 epochs | ImageNet-pretrained encoder | 0.7256 | 0.67302 |
+| Model 3e | EfficientNet-B1 U-Net, 1.5× resolution, 18 epochs | ImageNet-pretrained encoder | 0.7068 | — |
+| **Final ensemble** | **Model 3c + 3d**, 4-view TTA, tuned post-processing | Ensemble | **0.7225** | **0.67950** |
 
 ## 5. Model 1 – Custom U-Net
 
@@ -80,7 +83,11 @@ The third model keeps the same decoder, losses and post-processing as Model 2 bu
 
 Kaggle public score: **0.64999**. A second run with a different seed (Model 3b) scored 0.64768.
 
-**Model 3c** keeps the same architecture but upsamples each image 1.5× inside the network (128×800 → 192×1200) before the encoder, so thin and small defects cover more pixels in the feature maps; the output masks stay 128×800. Trained for 20 epochs (seed 11) and tuned for the official metric. Foreground Dice rose from 0.575 to 0.600 and the honest validation score from 0.6961 to **0.7143**. Kaggle public score: **0.67483**, the best single result, and 0.67484 when re-run from the required notebook `DL-21f1002303-notebook-t32026`.
+**Model 3c** keeps the same architecture but upsamples each image 1.5× inside the network (128×800 → 192×1200) before the encoder, so thin and small defects cover more pixels in the feature maps; the output masks stay 128×800. Trained for 20 epochs (seed 11) and tuned for the official metric. Foreground Dice rose from 0.575 to 0.600 and the honest validation score from 0.6961 to **0.7143**. Kaggle public score: **0.67483**.
+
+**Model 3d** is the same 1.5× model trained for 28 epochs with seed 23. Its honest validation score was higher (0.7256), but the public score was lower (0.67302): validation loss started rising after about epoch 12 and the score flattened after about epoch 18, a sign of mild overfitting.
+
+**Model 3e** (18 epochs, seed 37) was a third seed for the ensemble. It came out weaker (honest 0.7068, Dice 0.589).
 
 ## 8. Post-processing and Final Ensemble
 
@@ -93,7 +100,11 @@ Thresholds, minimum areas and gates are tuned per class on the validation set. T
 | Ensemble Model 2 + Model 3 | 0.6982 | 0.64785 |
 | Ensemble Model 3 + 3b, tuned for strict FP guess | 0.6991 | 0.64841 |
 | Ensemble Model 3 + 3b, tuned for the **official** FP formula | 0.7031 | 0.65101 |
-| Model 3c alone (1.5× resolution), tuned for the official FP formula | **0.7143** | **0.67483** |
+| Model 3c alone (1.5× resolution) | 0.7143 | 0.67483 |
+| Ensemble 3c + 3d + 3e | — | 0.67679 |
+| **Ensemble 3c + 3d (final)** | **0.7225** | **0.67950** |
+
+The final ensemble beat both of its members on the public leaderboard. Adding the weaker Model 3e lowered the score, in the same way Model 2 lowered Model 3 earlier: averaging helps only when the models are about equally strong.
 
 ## 9. Experiment Tracking
 
@@ -108,7 +119,7 @@ W&B comparison report (Model 1 scratch vs Model 2 ResNet34 vs Model 3 EfficientN
 ```text
 21f1002303-t32026/
 │
-├── notebooks/        Kaggle notebooks (Model 1, Model 2, Model 3, final ensemble)
+├── notebooks/        Kaggle notebooks (Model 1, Model 2, Model 3 variants, ensembles, final notebook)
 ├── src/
 │   ├── config.py     settings and model configurations
 │   ├── utils.py      RLE, dataset, models, metric, post-processing, loss, EMA, validation
@@ -134,6 +145,8 @@ python src/train.py --model model3b               # second seed
 python src/inference.py --ckpts best_model3_effnet_b1_unet.pt best_model3b_effnet_b1_unet.pt
 ```
 
+The final submission (Model 3c + 3d at 1.5× resolution) was produced on Kaggle with `notebooks/DL-21f1002303-notebook-t32026.ipynb`, using the outputs of the Model 3c and Model 3d training notebooks as inputs.
+
 ## 12. Current Progress
 
 - [x] GitHub repository created and configured
@@ -145,6 +158,7 @@ python src/inference.py --ckpts best_model3_effnet_b1_unet.pt best_model3b_effne
 - [x] Kaggle public score above the 0.65 cutoff (0.65101)
 - [x] Higher input resolution (Model 3c): public score 0.67484
 - [x] Complete W&B comparison of all three models
+- [x] Final ensemble of Model 3c + 3d: public score 0.67950
 - [ ] Project report and viva preparation
 
 ## 13. Use of AI Assistance
