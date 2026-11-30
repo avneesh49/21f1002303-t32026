@@ -145,7 +145,7 @@ python src/train.py --model model3b               # second seed
 python src/inference.py --ckpts best_model3_effnet_b1_unet.pt best_model3b_effnet_b1_unet.pt
 ```
 
-The final submission (Model 3c + 3d at 1.5× resolution) was produced on Kaggle with `notebooks/DL-21f1002303-notebook-t32026.ipynb`, using the outputs of the Model 3c and Model 3d training notebooks as inputs.
+The final submission (Model 3c + 3d at 1.5× resolution) was produced on Kaggle with `notebooks/dl-21f1002303-notebook-t32026.ipynb`, using the outputs of the Model 3c and Model 3d training notebooks as inputs. `notebooks/05f_ensemble_3c_3d_3e.ipynb` is the first run of the same ensemble (public 0.67950); its loader also recognises Model 3e, but the saved run had only 3c and 3d attached (`models in ensemble: 2`).
 
 ## 12. Current Progress
 
