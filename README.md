@@ -9,6 +9,7 @@
 - **W&B project:** [`21f1002303-t32026`](https://wandb.ai/avneesh49-iitmaana/21f1002303-t32026)
 - **Best public leaderboard score:** **0.67950** (cutoff 0.65)
 - **Final submission:** `DL-21f1002303-notebook-t32026` (Version 20), ensemble of Model 3c + Model 3d (EfficientNet-B1 U-Net at 1.5× input resolution): **0.67949**
+- **Live demo (Hugging Face Space):** https://huggingface.co/spaces/Avneesh49/surfaceguard-ai
 
 ## 1. About the Project
 
@@ -125,6 +126,7 @@ W&B comparison report (Model 1 scratch vs Model 2 ResNet34 vs Model 3 EfficientN
 │   ├── utils.py      RLE, dataset, models, metric, post-processing, loss, EMA, validation
 │   ├── train.py      training script (W&B logging)
 │   └── inference.py  TTA + ensemble + tuning + submission.csv
+├── deployment/       Gradio app for the Hugging Face Space (app.py, model.py, requirements.txt)
 ├── configs/          model configurations
 ├── results/          per-model results and experiment log
 ├── requirements.txt
@@ -147,7 +149,17 @@ python src/inference.py --ckpts best_model3_effnet_b1_unet.pt best_model3b_effne
 
 The final submission (Model 3c + 3d at 1.5× resolution) was produced on Kaggle with `notebooks/dl-21f1002303-notebook-t32026.ipynb`, using the outputs of the Model 3c and Model 3d training notebooks as inputs. `notebooks/05f_ensemble_3c_3d_3e.ipynb` is the first run of the same ensemble (public 0.67950); its loader also recognises Model 3e, but the saved run had only 3c and 3d attached (`models in ensemble: 2`).
 
-## 12. Current Progress
+## 12. Deployment
+
+The final model is deployed as a Gradio app on a Hugging Face Space: **https://huggingface.co/spaces/Avneesh49/surfaceguard-ai**
+
+- Upload a surface image and click **Find defects**. The app shows the predicted masks over the image (one colour per class), a per-class table (found or not, pixel area, presence and pixel probabilities) and the masks as RLE in the competition format.
+- It runs the same pipeline as the final Kaggle notebook: Model 3c + Model 3d checkpoints, optional 4-view flip TTA, probability averaging, and the per-class threshold, minimum area and presence gate tuned on the validation split.
+- Images of any size are resized to 128 × 800 first.
+- The Space runs on ZeroGPU (free tier): `predict()` is decorated with `@spaces.GPU`, so a GPU is attached only while a prediction runs. Without the `spaces` package the app falls back to CPU.
+- Code: [`deployment/`](deployment/). The two checkpoint files are uploaded to the Space only, not to git.
+
+## 13. Current Progress
 
 - [x] GitHub repository created and configured
 - [x] Model 1 (custom U-Net) training, validation and Kaggle submission
@@ -159,8 +171,9 @@ The final submission (Model 3c + 3d at 1.5× resolution) was produced on Kaggle 
 - [x] Higher input resolution (Model 3c): public score 0.67484
 - [x] Complete W&B comparison of all three models
 - [x] Final ensemble of Model 3c + 3d: public score 0.67950
+- [x] Deployment: Gradio app on a Hugging Face Space
 - [ ] Project report and viva preparation
 
-## 13. Use of AI Assistance
+## 14. Use of AI Assistance
 
-AI assistants were used for debugging and code structuring. All experiments were run, checked and analysed by me.
+AI assistants were used for debugging, code structuring and the deployment app. All experiments were run, checked and analysed by me.
