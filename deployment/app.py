@@ -18,8 +18,21 @@ import gradio as gr
 import numpy as np
 import pandas as pd
 import torch
+from PIL import Image, ImageOps
 
 from model import H, W, build_net
+
+# Phone cameras (especially iPhones) often save photos as HEIC, which PIL cannot open by itself.
+# pillow-heif adds HEIC support; if it is not installed, other formats still work.
+# PIL refuses images above ~179 million pixels as a safety check ("decompression bomb").
+# Some phones take 108-200 MP photos, so allow up to 250 MP; they are shrunk to 128 x 800 anyway.
+Image.MAX_IMAGE_PIXELS = 250_000_000
+
+try:
+    from pillow_heif import register_heif_opener
+    register_heif_opener()
+except ImportError:
+    pass
 
 # Free Gradio Spaces run on ZeroGPU: a GPU is attached only while a function marked with
 # @spaces.GPU is running. Outside Hugging Face (e.g. on my PC) the `spaces` package may be
@@ -148,7 +161,12 @@ def segment(image, use_tta):
     """Called when the user clicks the button. Returns the images, table, RLE and a summary line."""
     if image is None:
         raise gr.Error("Please upload an image first.")
-    img = np.asarray(image.convert("RGB"), dtype=np.uint8)
+    try:
+        pil = Image.open(image)                  # image is a file path (any format PIL can read, incl. HEIC)
+        pil = ImageOps.exif_transpose(pil)       # phone photos store rotation in EXIF; apply it
+        img = np.asarray(pil.convert("RGB"), dtype=np.uint8)
+    except Exception as e:
+        raise gr.Error(f"Could not read this image ({type(e).__name__}). Please upload a JPG or PNG file.")
     resized = img.shape[:2] != (H, W)
     if resized:                                                  # the model expects 128 x 800
         img = cv2.resize(img, (W, H), interpolation=cv2.INTER_LINEAR)
@@ -193,7 +211,8 @@ with gr.Blocks(title="SurfaceGuard AI") as demo:
     )
     with gr.Row():
         with gr.Column(scale=1):          # left: input and controls
-            inp = gr.Image(type="pil", label="Surface image")
+            # type="filepath": I open the file myself (above), so phone formats like HEIC also work
+            inp = gr.Image(type="filepath", label="Surface image")
             tta = gr.Checkbox(value=True, label="Flip TTA (4 views, slower but more accurate)")
             btn = gr.Button("Find defects", variant="primary")
         with gr.Column(scale=2):          # right: results
